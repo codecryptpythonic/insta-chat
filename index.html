@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DM Archive</title>
+<style>
+:root{--bg:#090909;--panel:#101010;--line:#262626;--muted:#a8a8a8;--text:#f5f5f5;--blue:#3797f0;--bubble:#262626;--mine:#3797f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.app{height:100dvh;max-width:1200px;margin:auto;background:var(--panel);display:flex;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.sidebar{width:340px;min-width:290px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.brand{height:70px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand strong{font-size:22px;letter-spacing:-.8px}.sub{font-size:12px;color:var(--muted)}
+.upload{padding:14px 16px;border-bottom:1px solid var(--line)}
+.upload label,.smallbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#1b1b1b;color:var(--text);cursor:pointer;font-weight:600}
+.upload input{display:none}.upload p{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.4}
+.search{padding:12px 14px;border-bottom:1px solid var(--line)}input[type=search],select{width:100%;border:0;background:#262626;color:#f5f5f5;border-radius:9px;padding:11px 12px;font-size:14px;outline:none;color:var(--text)}
+.chatlist{overflow:auto;flex:1}.chatitem{padding:13px 16px;display:flex;gap:12px;align-items:center;cursor:pointer;border-bottom:1px solid #202020}.chatitem:hover,.chatitem.active{background:#1b1b1b}
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#feda75,#d62976,#962fbf,#4f5bd5);display:grid;place-items:center;color:white;font-weight:700;font-size:18px;flex:none}
+.chatname{font-weight:650;margin-bottom:4px}.preview{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.chathead{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:12px}
+.chathead .avatar{width:40px;height:40px}.headmeta{flex:1}.headmeta strong{display:block}.headmeta span{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:8px;align-items:center}.controls select{width:auto;max-width:180px;padding:9px}
+.message-search{padding:10px 18px;border-bottom:1px solid var(--line);background:#101010}
+.message-search[hidden]{display:none}#searchToggle{white-space:nowrap}
+.search-modes{display:flex;gap:6px;margin-bottom:8px}
+.modebtn{border:1px solid var(--line);background:#1b1b1b;color:var(--muted);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:650;cursor:pointer}
+.modebtn.active{background:#26394b;border-color:#3797f0;color:#fff}
+.search-hint:empty{display:none}.search-hint{font-size:11px;color:var(--muted);margin:6px 2px 0}
+.combo{display:flex;gap:6px;margin-top:8px}.combo[hidden]{display:none}.combo input{min-width:0;flex:1}.combo button{white-space:nowrap}
+.hitnav{display:flex;align-items:center;gap:6px;margin-top:8px}.hitnav[hidden]{display:none}.hitnav span{flex:1;font-size:12px;color:var(--muted)}.hitnav button:disabled{opacity:.4}
+mark{background:#ffe066;color:#111;border-radius:3px}mark.current{background:#ff8a00;outline:2px solid #fff}.msgrow.target .bubble{outline:3px solid #ff8a00}
+.messages{flex:1;overflow:auto;overflow-anchor:none;padding:24px 6%;display:flex;flex-direction:column;gap:7px;background:#101010}
+.date-sep{text-align:center;color:var(--muted);font-size:11px;margin:18px 0 12px}
+.msgrow{display:flex;flex:none;contain:layout style;width:100%}
+.bubble{max-width:min(72%,560px);padding:10px 14px;border-radius:20px;background:var(--bubble);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.38}
+.mine .bubble{background:var(--mine);color:#fff;border-bottom-right-radius:6px}.other .bubble{border-bottom-left-radius:6px}
+.msgrow{flex-direction:column;align-items:flex-start}.msgrow.mine{align-items:flex-end}.bubble{cursor:pointer}.msgtime{font-size:11px;color:var(--muted);padding:3px 8px 0;display:none}.msgrow.show-time .msgtime{display:block}
+.sender{font-size:11px;color:var(--muted);margin:9px 0 0 12px}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:30px;max-width:430px}.empty .big{font-size:42px;margin-bottom:12px}
+.footer{border-top:1px solid var(--line);padding:12px 18px;color:var(--muted);font-size:11px;text-align:center}
+.status{padding:8px 16px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
+.loadolder{align-self:center;border:1px solid var(--line);background:white;border-radius:20px;padding:8px 14px;margin:4px 0 16px;cursor:pointer}
+@media(max-width:700px){.app{height:100dvh}.sidebar{width:100%;min-width:0;border:0}.main{display:none}.app.chat-open .sidebar{display:none}.app.chat-open .main{display:flex;width:100%}.back{display:block!important}.brand{height:60px}.messages{padding:18px 4%}.bubble{max-width:82%}}
+.back{display:none;border:0;background:none;font-size:22px;cursor:pointer;padding:4px}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app{position:fixed;inset:0;height:auto}
+.messages,.chatlist{min-height:0;overscroll-behavior:contain}
+.footer{flex:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.themepanel{padding:12px 18px;border-bottom:1px solid var(--line)}.themepanel[hidden]{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:10px;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+.thumbs button{position:relative;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;border-radius:14px;border:2px solid var(--line);background:#181818;color:var(--muted);font-size:13px;cursor:pointer}.thumbs button[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 3px var(--mine)}
+.thumbs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.thumbs small{position:absolute;left:6px;bottom:6px;background:#000b;color:#fff;border-radius:99px;padding:2px 8px;font-size:10px}
+.themepanel:not([hidden])~.message-search{display:none}
+.themerow{display:flex;gap:14px;align-items:center;margin-top:10px}.dim{display:flex;flex:1;gap:8px;align-items:center;font-size:12px;color:var(--muted)}.dim input{flex:1;accent-color:var(--mine)}
+.messages{background:#101010 center/cover no-repeat}.bubble{box-shadow:0 1px 3px #0006}.date-sep{align-self:center;background:#000a;color:#eee;border-radius:99px;padding:4px 12px}.msgtime{background:#000a;color:#eee;border-radius:8px;margin-top:3px;padding:2px 8px}
+button,.upload label{transition:filter .15s}button:hover,.upload label:hover{filter:brightness(1.25)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.modebtn{border-radius:99px}input[type=search],select{border-radius:12px}
+@media(max-width:700px){.chathead{height:auto;flex-wrap:wrap;padding:10px 12px;gap:8px}.headmeta{min-width:0}.controls{width:100%}.controls select{margin-left:auto;min-width:0;max-width:45%}}
+.main{min-height:0}.main>:not(.messages){flex-shrink:0}.messages{flex:1 1 0;-webkit-overflow-scrolling:touch;padding-bottom:40px}.messages>*{flex-shrink:0}.main>.footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <aside class="sidebar">
+  <div class="brand"><strong>Instagram</strong><span class="sub">DM ARCHIVE</span></div>
+  <div class="upload">
+   <label for="file">Open chat file</label><input id="file" type="file" accept=".txt,text/plain">
+  </div>
+  <div class="search"><input id="chatSearch" type="search" placeholder="Search chats" disabled></div>
+  <div class="status" id="fileStatus">No file chosen</div>
+  <div class="chatlist" id="chatList"></div>
+ </aside>
+ <main class="main">
+  <header class="chathead">
+   <button class="back" id="back">‹</button><div class="avatar" id="headAvatar">?</div>
+   <div class="headmeta"><strong id="headName">Messages</strong><span id="headInfo"></span></div>
+   <div class="controls"><button type="button" class="modebtn" id="themeToggle" aria-expanded="false" aria-controls="themePanel">Theme</button><button type="button" class="modebtn" id="searchToggle" aria-expanded="true" aria-controls="searchPanel">Hide search</button><select id="meSelect" title="Choose which sender is you" disabled><option>Me</option></select></div>
+  </header>
+  <div class="themepanel" id="themePanel" hidden>
+   <div class="thumbs" id="thumbs"></div>
+   <div class="themerow"><label class="modebtn">Add from gallery<input id="themeFile" type="file" accept="image/*" multiple hidden></label>
+   <label class="dim">Dim <input id="dim" type="range" min="0" max="85" value="45"></label></div>
+   <div class="search-hint" id="themeStatus"></div>
+  </div>
+  <div class="message-search" id="searchPanel">
+   <div class="search-modes" role="group" aria-label="Search type">
+    <button type="button" class="modebtn active" id="messageMode" aria-pressed="true">Message</button>
+    <button type="button" class="modebtn" id="timeMode" aria-pressed="false">Timestamp + message</button>
+   </div>
+   <input id="textSearch" type="search" placeholder="Search messages" disabled autocomplete="off" spellcheck="false">
+   <div class="combo" id="comboRow" hidden>
+    <input id="comboText" type="search" placeholder="Message" autocomplete="off" spellcheck="false">
+    <button type="button" class="modebtn active" id="comboBtn">Find</button>
+   </div>
+   <div class="search-hint" id="searchHint"></div>
+   <div class="hitnav" id="hitNav" hidden>
+    <span id="hitCount" role="status"></span>
+    <button type="button" class="modebtn" id="prevHit">‹ Previous</button>
+    <button type="button" class="modebtn" id="nextHit">Next ›</button>
+   </div>
+  </div>
+  <section class="messages" id="messages">
+   <div class="empty">Choose a chat file</div>
+  </section>
+  <div class="footer">THIS IS AN ARCHIVE, U CANT GO BACK EVEN IF U WANT TO</div>
+ </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let conversations = [], active = null, mySender = "", allMessages = [];
+let visibleMessages = [], searchTimer = null;
+let searchMode = "message";
+let hits = [], hitAt = 0, hitWords = "", start = 0, end = 0;
+const stamp = /^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\]\s*([^:]+):\s?(.*)$/;
+
+function parse(text) {
+  const rows = [];
+  let match, previous = null, lastEnd = 0;
+  const header = /^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\]\s*([^:]+):\s?(.*)$/gm;
+  while ((match = header.exec(text)) !== null) {
+    if (previous) {
+      const continuation = text.slice(lastEnd, match.index).replace(/^\r?\n/, "").replace(/\r?\n$/, "");
+      if (continuation) previous.text += "\n" + continuation;
+      previous.searchText = (previous.sender + " " + previous.text).toLowerCase();
+    }
+    previous = {
+      date: match[1], time: match[2], sender: match[3].trim(),
+      text: match[4], searchText: (match[3] + " " + match[4]).toLowerCase()
+    };
+    rows.push(previous);
+    lastEnd = header.lastIndex;
+  }
+  if (previous) {
+    const continuation = text.slice(lastEnd).replace(/^\r?\n/, "").replace(/\r?\n$/, "");
+    if (continuation) previous.text += "\n" + continuation;
+    previous.searchText = (previous.sender + " " + previous.text).toLowerCase();
+  }
+  return rows;
+}
+
+function buildConversations(rows) {
+  const senders = [...new Set(rows.map(m => m.sender))];
+  if (senders.length <= 2) {
+    const other = senders.find(s => s !== mySender) || senders[0] || "Conversation";
+    return [{ id: "all", name: other, messages: rows }];
+  }
+  const grouped = new Map(senders.filter(s => s !== mySender).map(s => [s, []]));
+  for (const m of rows) {
+    for (const [sender, list] of grouped) {
+      if (m.sender === sender || m.sender === mySender) list.push(m);
+    }
+  }
+  return [...grouped].map(([name, messages]) => ({ id: name, name, messages }));
+}
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function initials(s) {
+  return (s || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
+}
+function fmtDate(d) {
+  return new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+function renderList() {
+  const q = $("chatSearch").value.trim().toLowerCase();
+  const frag = document.createDocumentFragment();
+  for (const c of conversations) {
+    if (q && !c.name.toLowerCase().includes(q)) continue;
+    const last = c.messages[c.messages.length - 1];
+    const el = document.createElement("div");
+    el.className = "chatitem" + (active?.id === c.id ? " active" : "");
+    el.innerHTML = `<div class="avatar">${esc(initials(c.name))}</div><div style="min-width:0"><div class="chatname">${esc(c.name)}</div><div class="preview">${last ? esc(last.text.slice(0,75)) : "No messages"}</div></div>`;
+    el.addEventListener("click", () => openChat(c.id));
+    frag.append(el);
+  }
+  $("chatList").replaceChildren(frag);
+}
+
+// Only part of a big chat is drawn; more is added as you scroll. Real heights, no guessing.
+const CHUNK = 100;
+function buildRows(from, to) {
+  const frag = document.createDocumentFragment();
+  let previousDate = from > 0 ? visibleMessages[from - 1].date : null;
+  for (let i = from; i < to; i++) {
+    const m = visibleMessages[i];
+    if (m.date !== previousDate) {
+      const d = document.createElement("div");
+      d.className = "date-sep";
+      d.textContent = fmtDate(m.date);
+      frag.append(d);
+      previousDate = m.date;
+    }
+    const mine = m.sender === mySender;
+    const row = document.createElement("div");
+    const hit = hits[hitAt];
+    const isTarget = hit && hit.i === i;
+    row.className = "msgrow " + (mine ? "mine" : "other") + (isTarget && hit.n < 0 ? " target" : "");
+    row.dataset.i = i;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    fillBubble(bubble, m.text, isTarget ? hit.n : -1);
+    const time = document.createElement("span");
+    time.className = "msgtime";
+    time.textContent = m.date + ", " + time12(m.time);
+    if (m.showTime) row.classList.add("show-time");
+    bubble.addEventListener("click", () => { m.showTime = row.classList.toggle("show-time"); });
+    row.append(bubble, time);
+    frag.append(row);
+  }
+
+  return frag;
+}
+function renderRange(from, to) {
+  const box = $("messages");
+  start = Math.max(0, from);
+  end = Math.min(visibleMessages.length, to);
+  if (!visibleMessages.length) box.innerHTML = '<div class="empty">No matching messages found.</div>';
+  else box.replaceChildren(buildRows(start, end));
+}
+function loadMore() {
+  const box = $("messages");
+  if (!active || !box.clientHeight) return;
+  if (end < visibleMessages.length && box.scrollHeight - box.scrollTop - box.clientHeight < 800) {
+    const to = Math.min(visibleMessages.length, end + CHUNK);
+    box.append(buildRows(end, to));
+    end = to;
+  }
+  if (start > 0 && box.scrollTop < 800) {
+    const from = Math.max(0, start - CHUNK), height = box.scrollHeight, top = box.scrollTop;
+    const oldDate = box.firstElementChild;
+    const rows = buildRows(from, start);
+    // Drop the date label that would now appear twice.
+    if (oldDate?.className === "date-sep" && visibleMessages[start - 1].date === visibleMessages[start].date) oldDate.remove();
+    box.prepend(rows);
+    start = from;
+    box.scrollTop = top + box.scrollHeight - height;
+  }
+}
+function fillBubble(bubble, text, currentN) {
+  if (!hitWords) { bubble.textContent = text; return; }
+  const lower = text.toLowerCase();
+  let from = 0, at, n = 0;
+  while ((at = lower.indexOf(hitWords, from)) !== -1) {
+    const mark = document.createElement("mark");
+    if (n++ === currentN) mark.className = "current";
+    mark.textContent = text.slice(at, at + hitWords.length);
+    bubble.append(text.slice(from, at), mark);
+    from = at + hitWords.length;
+  }
+  bubble.append(text.slice(from));
+}
+function jumpTo(i) {
+  const box = $("messages");
+  renderRange(i - CHUNK / 2, i + CHUNK / 2);
+  const el = box.querySelector("mark.current") || box.querySelector(`[data-i="${i}"]`);
+  if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+}
+function applyMessageSearch() {
+  if (!active) return;
+  const timeMode = searchMode === "timestamp";
+  const raw = $("textSearch").value.trim();
+  const stampQuery = timeMode ? raw : "";
+  const wanted = stampQuery ? readStamp(stampQuery) : null;
+  const valid = !stampQuery || !!wanted;
+  hitWords = (timeMode ? $("comboText").value.trim() : raw).toLowerCase();
+  // With a timestamp typed, only the messages from that time are shown.
+  visibleMessages = !stampQuery ? active.messages
+    : wanted ? active.messages.filter(wanted) : [];
+  hits = [];
+  hitAt = 0;
+  if (valid && hitWords) {
+    visibleMessages.forEach((m, i) => {
+      const lower = m.text.toLowerCase();
+      for (let at = lower.indexOf(hitWords), n = 0; at !== -1; at = lower.indexOf(hitWords, at + hitWords.length)) hits.push({ i, n: n++ });
+    });
+  }
+  $("hitNav").hidden = !(stampQuery || hitWords);
+  $("prevHit").hidden = $("nextHit").hidden = !hitWords;
+  if (!valid) $("hitCount").textContent = "Type a date as YYYY-MM-DD";
+  if (hitWords && valid) return showHit();
+  if (valid && stampQuery) $("hitCount").textContent = visibleMessages.length + (visibleMessages.length === 1 ? " message" : " messages");
+  // A time shows from its first message; a cleared search returns to the newest.
+  if (stampQuery) { renderRange(0, CHUNK); $("messages").scrollTop = 0; }
+  else showNewest();
+}
+// Reads 2026-9-2 or 2026-09-02, with optional hour, minute and AM/PM.
+function readStamp(input) {
+  const q = input.replace(/^\[|\]$/g, "").trim()
+    .match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:(?:\s*,\s*|\s+|T)(\d{1,2})(?::(\d{2})(?::\d{2})?)?(?:\s*([ap])\.?(?:m\.?)?)?)?$/i);
+  if (!q) return null;
+  const [, year, month, day, hour, minute, half] = q;
+  const date = year + "-" + month.padStart(2, "0") + "-" + day.padStart(2, "0");
+  let hours = null;
+  if (hour !== undefined) {
+    const h = Number(hour);
+    if (h > 23 || (half && (h < 1 || h > 12))) return null;
+    if (half) hours = [h % 12 + (half.toLowerCase() === "p" ? 12 : 0)];
+    else hours = h >= 1 && h <= 12 ? [h % 12, h % 12 + 12] : [h];
+  }
+  return m => m.date === date &&
+    (!hours || hours.includes(Number(m.time.slice(0, 2)))) &&
+    (!minute || m.time.slice(3, 5) === minute);
+}
+function time12(t) {
+  const h = Number(t.slice(0, 2));
+  return (h % 12 || 12) + t.slice(2, 5) + (h < 12 ? " AM" : " PM");
+}
+function showNewest() {
+  renderRange(visibleMessages.length - CHUNK, visibleMessages.length);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+function showHit() {
+  $("hitCount").textContent = hits.length ? (hitAt + 1) + " of " + hits.length : "No match found";
+  $("prevHit").disabled = $("nextHit").disabled = hits.length < 2;
+  if (hits.length) jumpTo(hits[hitAt].i);
+  else renderRange(0, CHUNK);
+}
+function stepHit(step) {
+  if (!hits.length) return;
+  hitAt = (hitAt + step + hits.length) % hits.length;
+  showHit();
+}
+
+function updateSearchModeUI() {
+  const messageMode = $("messageMode");
+  const timeMode = $("timeMode");
+  const isMessage = searchMode === "message";
+  messageMode.classList.toggle("active", isMessage);
+  timeMode.classList.toggle("active", !isMessage);
+  messageMode.setAttribute("aria-pressed", String(isMessage));
+  timeMode.setAttribute("aria-pressed", String(!isMessage));
+  $("textSearch").placeholder = isMessage
+    ? "Search messages"
+    : "YYYY-MM-DD or YYYY-MM-DD HH:MM";
+  $("comboRow").hidden = isMessage;
+  $("searchHint").textContent = isMessage
+    ? ""
+    : "";
+}
+function setSearchMode(mode) {
+  searchMode = mode;
+  $("textSearch").value = "";
+  $("comboText").value = "";
+  updateSearchModeUI();
+  if (active) applyMessageSearch();
+  $("textSearch").focus();
+}
+
+function openChat(id) {
+  active = conversations.find(c => c.id === id);
+  if (!active) return;
+  $("app").classList.add("chat-open");
+  $("headName").textContent = active.name;
+  $("headAvatar").textContent = initials(active.name);
+  $("headInfo").textContent = active.messages.length.toLocaleString() + " messages";
+  $("textSearch").disabled = false;
+  $("textSearch").value = "";
+  $("comboText").value = "";
+  updateSearchModeUI();
+  visibleMessages = active.messages;
+  hits = []; hitAt = 0; hitWords = "";
+  $("hitNav").hidden = true;
+  showNewest();
+  renderList();
+}
+
+$("messages").addEventListener("scroll", loadMore, { passive: true });
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  $("fileStatus").textContent = "Opening " + file.name;
+  $("messages").innerHTML = '<div class="empty">Loading</div>';
+  try {
+    // Read once; parse directly from the text without creating a giant line array.
+    const text = await file.text();
+    allMessages = parse(text);
+    if (!allMessages.length) throw new Error("No timestamped messages found. Expected: [YYYY-MM-DD HH:MM:SS] Sender: message");
+    const senders = [...new Set(allMessages.map(m => m.sender))];
+    const sel = $("meSelect");
+    sel.replaceChildren();
+    for (const s of senders) {
+      const o = document.createElement("option");
+      o.value = s; o.textContent = "You = " + s; sel.append(o);
+    }
+    mySender = senders[0];
+    sel.disabled = false;
+    sel.onchange = () => {
+      mySender = sel.value;
+      conversations = buildConversations(allMessages);
+      renderList();
+      if (conversations.length) openChat(conversations[0].id);
+    };
+    conversations = buildConversations(allMessages);
+    $("chatSearch").disabled = false;
+    $("textSearch").disabled = false;
+    $("fileStatus").textContent = `${allMessages.length.toLocaleString()} messages · ${senders.length} sender(s)`;
+    renderList();
+    if (conversations.length) openChat(conversations[0].id);
+  } catch (err) {
+    $("fileStatus").textContent = err.message;
+    $("messages").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+  }
+});
+$("chatSearch").addEventListener("input", renderList);
+$("textSearch").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => applyMessageSearch(), 140);
+});
+$("comboBtn").addEventListener("click", () => applyMessageSearch());
+$("prevHit").addEventListener("click", () => stepHit(-1));
+$("nextHit").addEventListener("click", () => stepHit(1));
+$("textSearch").addEventListener("keydown", e => { if (e.key === "Enter" && searchMode === "message") stepHit(e.shiftKey ? -1 : 1); });
+$("comboText").addEventListener("keydown", e => { if (e.key === "Enter") stepHit(e.shiftKey ? -1 : 1); });
+$("comboText").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyMessageSearch, 140);
+});
+$("messageMode").addEventListener("click", () => setSearchMode("message"));
+$("timeMode").addEventListener("click", () => setSearchMode("timestamp"));
+function showSearch(show) {
+  $("searchPanel").hidden = !show;
+  $("searchToggle").textContent = show ? "Hide search" : "Show search";
+  $("searchToggle").setAttribute("aria-expanded", String(show));
+}
+$("searchToggle").addEventListener("click", () => {
+  const show = $("searchPanel").hidden;
+  showSearch(show);
+  try { localStorage.setItem("dm-search", show ? "1" : "0"); } catch {}
+});
+try { showSearch(localStorage.getItem("dm-search") !== "0"); } catch {}
+$("back").onclick = () => $("app").classList.remove("chat-open");
+// ---- Themes: every image in the "themes" folder next to index.html ----
+const IMAGE = /\.(jpe?g|png|gif|webp|avif|svg)$/i;
+let theme = "";
+function save(key, value) { try { localStorage.setItem("dm-" + key, value); } catch {} }
+function load(key) { try { return localStorage.getItem("dm-" + key); } catch { return null; } }
+function paintTheme() {
+  const shade = "rgba(0,0,0," + $("dim").value / 100 + ")";
+  $("messages").style.backgroundImage = theme ? `linear-gradient(${shade},${shade}),url("${theme}")` : "";
+}
+// Colour your own bubbles to match the picture.
+function matchColour(url) {
+  const root = document.documentElement.style;
+  root.removeProperty("--mine");
+  if (!url) return;
+  const img = new Image();
+  img.onload = () => {
+    if (theme !== url) return;
+    const c = document.createElement("canvas").getContext("2d");
+    c.drawImage(img, 0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+    // Darken light pictures so white text stays readable.
+    const k = Math.min(1, 110 / (0.3 * r + 0.6 * g + 0.1 * b || 1));
+    root.setProperty("--mine", `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`);
+  };
+  img.src = url;
+}
+function setTheme(url, remember = true) {
+  theme = url;
+  paintTheme();
+  matchColour(url);
+  if (remember) save("theme", url);
+  for (const b of $("thumbs").children) b.setAttribute("aria-pressed", String(b.dataset.url === url));
+}
+let folderNames = [];
+const phonePhotos = []; // kept in memory only, so they are gone after a reload
+function showThemes(names) {
+  folderNames = names;
+  const items = [
+    { url: "", label: "No picture" },
+    ...phonePhotos,
+    ...names.map(n => ({ url: n.split("/").map(encodeURIComponent).join("/"), label: n.split("/").pop() }))
+  ];
+  $("thumbs").replaceChildren(...items.map(item => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.url = item.url;
+    b.title = b.ariaLabel = item.label;
+    if (item.url) {
+      const img = document.createElement("img");
+      img.src = item.url; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      b.append(img);
+    } else b.textContent = "None";
+    if (item.temporary) {
+      const tag = document.createElement("small");
+      tag.textContent = "Temporary";
+      b.append(tag);
+    }
+    b.setAttribute("aria-pressed", String(item.url === theme));
+    b.onclick = () => setTheme(item.url, !item.temporary);
+    return b;
+  }));
+  $("themeStatus").textContent = names.length ? "" : "No pictures in the themes folder";
+}
+async function getJSON(url) {
+  try { const r = await fetch(url, { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; }
+}
+// GitHub Pages cannot list a folder itself, so ask GitHub which files are in it.
+let themeError = "";
+// Finds pictures in any folder called "themes" (or "Theme", "THEMES") in the repository.
+async function findThemes() {
+  themeError = "";
+  if (location.hostname.endsWith(".github.io")) {
+    const user = location.hostname.split(".")[0];
+    const parts = location.pathname.split("/").filter(x => x && !x.endsWith(".html"));
+    const repo = parts.shift() || location.hostname;
+    const data = await getJSON(`https://api.github.com/repos/${user}/${repo}/git/trees/HEAD?recursive=1`);
+    if (!data?.tree) { themeError = "Could not reach GitHub. Make sure the repository is public and try again later."; return null; }
+    let paths = data.tree.filter(f => f.type === "blob").map(f => f.path);
+    // The site may be published from the docs folder.
+    if (!paths.includes("index.html")) paths = paths.filter(x => x.startsWith("docs/")).map(x => x.slice(5));
+    const here = parts.map(decodeURIComponent).map(x => x + "/").join("");
+    return paths.filter(x => x.startsWith(here)).map(x => x.slice(here.length))
+      .filter(x => /(^|\/)themes?\//i.test(x) && IMAGE.test(x));
+  }
+  const list = await getJSON("themes/themes.json");
+  return Array.isArray(list) ? list.filter(n => IMAGE.test(n)).map(n => "themes/" + n) : null;
+}
+async function loadThemes() {
+  let files = null;
+  try { files = JSON.parse(load("files")); } catch {}
+  showThemes(files || []);
+  const found = await findThemes();
+  if (found) { save("files", JSON.stringify(found)); showThemes(found); }
+  else if (!files?.length) $("themeStatus").textContent = themeError || "No pictures in the themes folder";
+}
+$("themeToggle").onclick = () => {
+  const panel = $("themePanel");
+  panel.hidden = !panel.hidden;
+  $("themeToggle").setAttribute("aria-expanded", String(!panel.hidden));
+};
+$("dim").value = load("dim") ?? 45;
+$("dim").oninput = () => { save("dim", $("dim").value); paintTheme(); };
+$("themeFile").onchange = e => {
+  const added = [...e.target.files].map(f => ({ url: URL.createObjectURL(f), label: f.name, temporary: true }));
+  e.target.value = "";
+  if (!added.length) return;
+  phonePhotos.unshift(...added);
+  showThemes(folderNames);
+  setTheme(added[0].url, false);
+  $("thumbs").scrollTop = 0;
+};
+setTheme(load("theme") || "", false);
+loadThemes();
+</script>
+</body></html>
