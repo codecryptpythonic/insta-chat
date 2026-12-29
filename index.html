@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DM Archive — Chat Viewer</title>
+<title>DM Archive</title>
 <style>
 :root{--bg:#090909;--panel:#101010;--line:#262626;--muted:#a8a8a8;--text:#f5f5f5;--blue:#3797f0;--bubble:#262626;--mine:#3797f0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -27,7 +27,7 @@
 .search-modes{display:flex;gap:6px;margin-bottom:8px}
 .modebtn{border:1px solid var(--line);background:#1b1b1b;color:var(--muted);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:650;cursor:pointer}
 .modebtn.active{background:#26394b;border-color:#3797f0;color:#fff}
-.search-hint{font-size:11px;color:var(--muted);margin:6px 2px 0}
+.search-hint:empty{display:none}.search-hint{font-size:11px;color:var(--muted);margin:6px 2px 0}
 .combo{display:flex;gap:6px;margin-top:8px}.combo[hidden]{display:none}.combo input{min-width:0;flex:1}.combo button{white-space:nowrap}
 .hitnav{display:flex;align-items:center;gap:6px;margin-top:8px}.hitnav[hidden]{display:none}.hitnav span{flex:1;font-size:12px;color:var(--muted)}.hitnav button:disabled{opacity:.4}
 mark{background:#ffe066;color:#111;border-radius:3px}mark.current{background:#ff8a00;outline:2px solid #fff}.msgrow.target .bubble{outline:3px solid #ff8a00}
@@ -65,23 +65,21 @@ button,.upload label{transition:filter .15s}button:hover,.upload label:hover{fil
  <aside class="sidebar">
   <div class="brand"><strong>Instagram</strong><span class="sub">DM ARCHIVE</span></div>
   <div class="upload">
-   <label for="file">＋ Upload / change chat file</label><input id="file" type="file" accept=".txt,text/plain">
-   <p>Optional: upload a different .txt file whenever you want to view another chat. Your file is read locally and is not sent to a server.</p>
+   <label for="file">Open chat file</label><input id="file" type="file" accept=".txt,text/plain">
   </div>
-  <div class="search"><input id="chatSearch" type="search" placeholder="Search conversations…" disabled></div>
-  <div class="status" id="fileStatus">Choose your merged_messages.txt file to begin.</div>
+  <div class="search"><input id="chatSearch" type="search" placeholder="Search chats" disabled></div>
+  <div class="status" id="fileStatus">No file chosen</div>
   <div class="chatlist" id="chatList"></div>
-  <div class="footer">Private local viewer · No account or upload required</div>
  </aside>
  <main class="main">
   <header class="chathead">
    <button class="back" id="back">‹</button><div class="avatar" id="headAvatar">?</div>
-   <div class="headmeta"><strong id="headName">Your messages</strong><span id="headInfo">Select a conversation</span></div>
-   <div class="controls"><button type="button" class="modebtn" id="themeToggle" aria-expanded="false" aria-controls="themePanel">Theme</button><button type="button" class="modebtn" id="searchToggle" aria-expanded="true" aria-controls="searchPanel">Hide search</button><select id="meSelect" title="Choose which sender is you" disabled><option>My messages are from…</option></select></div>
+   <div class="headmeta"><strong id="headName">Messages</strong><span id="headInfo"></span></div>
+   <div class="controls"><button type="button" class="modebtn" id="themeToggle" aria-expanded="false" aria-controls="themePanel">Theme</button><button type="button" class="modebtn" id="searchToggle" aria-expanded="true" aria-controls="searchPanel">Hide search</button><select id="meSelect" title="Choose which sender is you" disabled><option>Me</option></select></div>
   </header>
   <div class="themepanel" id="themePanel" hidden>
    <div class="thumbs" id="thumbs"></div>
-   <div class="themerow"><label class="modebtn">＋ Add from gallery<input id="themeFile" type="file" accept="image/*" multiple hidden></label>
+   <div class="themerow"><label class="modebtn">Add from gallery<input id="themeFile" type="file" accept="image/*" multiple hidden></label>
    <label class="dim">Dim <input id="dim" type="range" min="0" max="85" value="45"></label></div>
    <div class="search-hint" id="themeStatus"></div>
   </div>
@@ -90,12 +88,12 @@ button,.upload label{transition:filter .15s}button:hover,.upload label:hover{fil
     <button type="button" class="modebtn active" id="messageMode" aria-pressed="true">Message</button>
     <button type="button" class="modebtn" id="timeMode" aria-pressed="false">Timestamp + message</button>
    </div>
-   <input id="textSearch" type="search" placeholder="Search messages in this conversation…" disabled autocomplete="off" spellcheck="false">
+   <input id="textSearch" type="search" placeholder="Search messages" disabled autocomplete="off" spellcheck="false">
    <div class="combo" id="comboRow" hidden>
-    <input id="comboText" type="search" placeholder="Message to find at that time…" autocomplete="off" spellcheck="false">
+    <input id="comboText" type="search" placeholder="Message" autocomplete="off" spellcheck="false">
     <button type="button" class="modebtn active" id="comboBtn">Find</button>
    </div>
-   <div class="search-hint" id="searchHint">Search message text</div>
+   <div class="search-hint" id="searchHint"></div>
    <div class="hitnav" id="hitNav" hidden>
     <span id="hitCount" role="status"></span>
     <button type="button" class="modebtn" id="prevHit">‹ Previous</button>
@@ -103,7 +101,7 @@ button,.upload label{transition:filter .15s}button:hover,.upload label:hover{fil
    </div>
   </div>
   <section class="messages" id="messages">
-   <div class="empty"><div class="big">✉</div><strong>Your chat archive</strong><p>Choose a timestamped .txt file to display it in an Instagram-inspired DM layout.</p></div>
+   <div class="empty">Choose a chat file</div>
   </section>
   <div class="footer">THIS IS AN ARCHIVE, U CANT GO BACK EVEN IF U WANT TO</div>
  </main>
@@ -334,12 +332,12 @@ function updateSearchModeUI() {
   messageMode.setAttribute("aria-pressed", String(isMessage));
   timeMode.setAttribute("aria-pressed", String(!isMessage));
   $("textSearch").placeholder = isMessage
-    ? "Search messages in this conversation…"
+    ? "Search messages"
     : "YYYY-MM-DD or YYYY-MM-DD HH:MM";
   $("comboRow").hidden = isMessage;
   $("searchHint").textContent = isMessage
-    ? "Search message text"
-    : "Only messages from that date or time are shown. Tap a message to see its time.";
+    ? ""
+    : "";
 }
 function setSearchMode(mode) {
   searchMode = mode;
@@ -373,8 +371,8 @@ $("file").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
   e.target.value = "";
-  $("fileStatus").textContent = "Reading " + file.name + "…";
-  $("messages").innerHTML = '<div class="empty">Loading messages…</div>';
+  $("fileStatus").textContent = "Opening " + file.name;
+  $("messages").innerHTML = '<div class="empty">Loading</div>';
   try {
     // Read once; parse directly from the text without creating a giant line array.
     const text = await file.text();
@@ -474,7 +472,7 @@ function showThemes(names) {
   const items = [
     { url: "", label: "No picture" },
     ...phonePhotos,
-    ...names.map(n => ({ url: "themes/" + encodeURIComponent(n), label: n }))
+    ...names.map(n => ({ url: n.split("/").map(encodeURIComponent).join("/"), label: n.split("/").pop() }))
   ];
   $("thumbs").replaceChildren(...items.map(item => {
     const b = document.createElement("button");
@@ -495,37 +493,39 @@ function showThemes(names) {
     b.onclick = () => setTheme(item.url, !item.temporary);
     return b;
   }));
-  $("themeStatus").textContent = names.length ? "" : "Add images to the themes folder and they appear here.";
+  $("themeStatus").textContent = names.length ? "" : "No pictures in the themes folder";
 }
 async function getJSON(url) {
   try { const r = await fetch(url, { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 // GitHub Pages cannot list a folder itself, so ask GitHub which files are in it.
+let themeError = "";
+// Finds pictures in any folder called "themes" (or "Theme", "THEMES") in the repository.
 async function findThemes() {
+  themeError = "";
   if (location.hostname.endsWith(".github.io")) {
     const user = location.hostname.split(".")[0];
-    const parts = location.pathname.split("/").slice(0, -1).filter(Boolean);
-    const places = [];
-    if (parts.length) places.push([parts[0], parts.slice(1)]);
-    places.push([location.hostname, parts]);
-    for (const [repo, dirs] of places) {
-      for (const base of [dirs, ["docs", ...dirs]]) {
-        const files = await getJSON(`https://api.github.com/repos/${user}/${repo}/contents/${[...base, "themes"].join("/")}`);
-        if (Array.isArray(files)) return files.filter(f => f.type === "file" && IMAGE.test(f.name)).map(f => f.name);
-      }
-    }
+    const parts = location.pathname.split("/").filter(x => x && !x.endsWith(".html"));
+    const repo = parts.shift() || location.hostname;
+    const data = await getJSON(`https://api.github.com/repos/${user}/${repo}/git/trees/HEAD?recursive=1`);
+    if (!data?.tree) { themeError = "Could not reach GitHub. Make sure the repository is public and try again later."; return null; }
+    let paths = data.tree.filter(f => f.type === "blob").map(f => f.path);
+    // The site may be published from the docs folder.
+    if (!paths.includes("index.html")) paths = paths.filter(x => x.startsWith("docs/")).map(x => x.slice(5));
+    const here = parts.map(decodeURIComponent).map(x => x + "/").join("");
+    return paths.filter(x => x.startsWith(here)).map(x => x.slice(here.length))
+      .filter(x => /(^|\/)themes?\//i.test(x) && IMAGE.test(x));
   }
-  // Other hosts: an optional themes/themes.json such as ["beach.jpg","night.png"]
   const list = await getJSON("themes/themes.json");
-  return Array.isArray(list) ? list.filter(n => IMAGE.test(n)) : null;
+  return Array.isArray(list) ? list.filter(n => IMAGE.test(n)).map(n => "themes/" + n) : null;
 }
 async function loadThemes() {
-  let names = null;
-  try { names = JSON.parse(load("names")); } catch {}
-  showThemes(names || []);
+  let files = null;
+  try { files = JSON.parse(load("files")); } catch {}
+  showThemes(files || []);
   const found = await findThemes();
-  if (found) { save("names", JSON.stringify(found)); showThemes(found); }
-  else if (!names) $("themeStatus").textContent = "The themes folder loads once this is hosted on GitHub Pages.";
+  if (found) { save("files", JSON.stringify(found)); showThemes(found); }
+  else if (!files?.length) $("themeStatus").textContent = themeError || "No pictures in the themes folder";
 }
 $("themeToggle").onclick = () => {
   const panel = $("themePanel");
